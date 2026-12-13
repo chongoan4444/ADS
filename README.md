@@ -135,3 +135,36 @@ npm run check
 1. **Virtual Scrolling của Meta Ads Manager**: Khi tài khoản có nhiều nhóm quảng cáo hoặc nhiều cột rộng hơn màn hình, Meta chỉ gắn vào DOM những dòng/cột đang nhìn thấy. Công cụ sẽ báo rõ số dòng đọc được (ví dụ `15/40 dòng`) và khuyến nghị xuất CSV/TSV khi cần phân tích toàn diện.
 2. **Dữ liệu 1 ngày / “Hôm nay”**: Dữ liệu trong ngày có độ trễ ghi nhận và biến động theo khung giờ; công cụ sẽ cảnh báo và không bao giờ kết luận xu hướng tăng/giảm theo thời gian từ báo cáo 1 ngày.
 3. **Không thay thế dữ liệu CRM / Đơn hàng**: Giá mỗi cuộc trò chuyện rẻ hơn hoặc tỷ lệ `Chat/Nhấp*` cao hơn **không** khẳng định khách hàng chất lượng, tỷ lệ chốt đơn tốt hay chiến dịch có lãi. Hãy luôn kết hợp với dữ liệu khách đủ điều kiện và doanh thu thực tế từ CRM/POS trước khi quyết định tắt hoặc tăng ngân sách.
+
+---
+
+## 6. Công cụ 2: Tổng hợp Thanh toán theo Ngày (trang "Hoạt động thanh toán")
+
+Script riêng: `userscript/meta-ads-billing-daily-sum.user.js` — chạy trên trang
+**Hoạt động thanh toán** của Meta Ads Manager (đường dẫn `.../billing_hub/payment_activity?...`).
+
+### Nó làm gì?
+- Tự động **cộng tiền các giao dịch cùng ngày** dựa trên cột **"Ngày"** của bảng giao dịch bên phải.
+- Hiển thị bảng tóm tắt gọn bên phải màn hình: **Ngày | Số giao dịch | Tổng tiền**, cộng thêm dòng **TỔNG CỘNG**.
+- Gắn nhãn phụ: ngày nào dùng **nhiều thẻ** (`2868`, `3570`...), giao dịch **đang xử lý/lỗi** (nếu có).
+- **Tự cập nhật** khi bạn đổi bộ lọc ngày, cuộn thêm dòng, hoặc bấm nút `⟳`.
+- Nút `A− / A+` chỉnh cỡ chữ, nút `—` thu gọn bảng (nhớ trạng thái qua lần mở lại).
+
+### Kết quả kiểm chứng (trên bản chụp trang thật, kỳ `07–13/12/2026`)
+| Ngày | Số GD | Tổng tiền |
+|---|---|---|
+| 13/12/2026 | 1 | 134.030 ₫ |
+| 12/12/2026 | 2 | 4.188.436 ₫ |
+| 11/12/2026 | 2 | 4.188.436 ₫ |
+| 10/12/2026 | 2 | 2.849.860 ₫ |
+| 09/12/2026 | 4 | 3.022.568 ₫ |
+| 08/12/2026 | 6 | 2.285.424 ₫ |
+| **TỔNG** | **17** | **16.668.754 ₫** |
+
+### Cài đặt
+Cũng bằng Tampermonkey như Công cụ 1: cài script → mở trang **Hoạt động thanh toán** → bảng tổng hợp tự hiện ở góc phải.
+
+### Lưu ý quan trọng (người mới cần biết)
+1. **Đây là tiền Meta trừ vào thẻ** (mỗi lần charge), **KHÔNG phải** chi tiêu quảng cáo theo ngày — đừng so con số này với cột "Số tiền đã chi tiêu" trong báo cáo quảng cáo.
+2. Tổng chỉ tính **các dòng đang hiển thị trên trang** — nếu bạn lọc thêm hoặc tải thêm dòng, bảng sẽ tự cộng lại.
+3. Giống Công cụ 1: **100% client-side, chỉ đọc**, không gọi mạng, không tự click bất kỳ nút nào của Meta.
