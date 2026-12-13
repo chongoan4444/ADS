@@ -166,9 +166,9 @@
 
   function loadPrefs() {
     try {
-      return Object.assign({ collapsed: 0, scale: 1 }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
+      return Object.assign({ collapsed: 0, scale: 1, pos: null }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
     } catch (e) {
-      return { collapsed: 0, scale: 1 };
+      return { collapsed: 0, scale: 1, pos: null };
     }
   }
   function savePrefs(p) {
@@ -195,6 +195,7 @@
         display: flex; align-items: center; gap: 6px;
         padding: 10px 12px; background: linear-gradient(135deg, #1877f2, #0f5fd0);
         color: #fff; font-weight: 700;
+        cursor: move; user-select: none; -webkit-user-select: none; touch-action: none;
       }
       #${PANEL_ID} .mbd-title { flex: 1; font-size: calc(15px * var(--mbd-scale, 1)); }
       #${PANEL_ID} .mbd-btn {
@@ -262,6 +263,89 @@
     return a && b ? `${a.label} – ${b.label}` : '';
   }
 
+  // --- Kéo thả di chuyển panel (chuột & cảm ứng), nhớ vị trí qua F5 ---
+
+  function applyPosition(panel) {
+    if (prefs.pos && Number.isFinite(prefs.pos.x) && Number.isFinite(prefs.pos.y)) {
+      panel.style.left = prefs.pos.x + 'px';
+      panel.style.top = prefs.pos.y + 'px';
+      panel.style.right = 'auto';
+    }
+  }
+
+  function clampPos(x, y, el) {
+    const r = el.getBoundingClientRect();
+    const minX = -(r.width - 90);           // luôn chừa ít nhất 90px trên màn hình
+    const maxX = window.innerWidth - 60;
+    const minY = 0;
+    const maxY = window.innerHeight - 48;
+    return {
+      x: Math.min(Math.max(x, minX), maxX),
+      y: Math.min(Math.max(y, minY), maxY),
+    };
+  }
+
+  function initDrag(panel) {
+    if (panel.__mbdDragInit) return;
+    panel.__mbdDragInit = true;
+
+    let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+
+    panel.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;            // bấm nút thì không kéo
+      if (!e.target.closest('.mbd-head')) return;        // chỉ kéo bằng thanh tiêu đề
+      const rect = panel.getBoundingClientRect();
+      dragging = true;
+      startX = e.clientX; startY = e.clientY;
+      origX = rect.left; origY = rect.top;
+      panel.style.left = origX + 'px';
+      panel.style.top = origY + 'px';
+      panel.style.right = 'auto';
+      try { panel.setPointerCapture(e.pointerId); } catch (_) { /* trình duyệt cũ */ }
+      e.preventDefault();
+    });
+
+    panel.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const p = clampPos(origX + (e.clientX - startX), origY + (e.clientY - startY), panel);
+      panel.style.left = p.x + 'px';
+      panel.style.top = p.y + 'px';
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      try { panel.releasePointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ }
+      const rect = panel.getBoundingClientRect();
+      prefs.pos = { x: Math.round(rect.left), y: Math.round(rect.top) };
+      savePrefs(prefs);
+    }
+    panel.addEventListener('pointerup', endDrag);
+    panel.addEventListener('pointercancel', endDrag);
+
+    // Đúp chuột vào thanh tiêu đề → trả về vị trí mặc định
+    panel.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button')) return;
+      if (!e.target.closest('.mbd-head')) return;
+      prefs.pos = null;
+      savePrefs(prefs);
+      panel.style.left = ''; panel.style.top = ''; panel.style.right = '';
+    });
+
+    // Co giãn cửa sổ → giữ panel trong màn hình
+    window.addEventListener('resize', () => {
+      if (!prefs.pos) return;
+      const p = clampPos(prefs.pos.x, prefs.pos.y, panel);
+      if (p.x !== prefs.pos.x || p.y !== prefs.pos.y) {
+        prefs.pos = p;
+        savePrefs(prefs);
+        panel.style.left = p.x + 'px';
+        panel.style.top = p.y + 'px';
+        panel.style.right = 'auto';
+      }
+    });
+  }
+
   let lastSignature = '';
 
   function render(force) {
@@ -275,6 +359,8 @@
     }
     panel.style.setProperty('--mbd-scale', String(prefs.scale));
     panel.classList.toggle('mbd-collapsed', !!prefs.collapsed);
+    applyPosition(panel);
+    initDrag(panel);
 
     const { summary, records } = summarizeCellMatrix(readMatrixFromPage());
     const signature = JSON.stringify(summary);
@@ -304,7 +390,7 @@
 
     panel.innerHTML = `
       <div class="mbd-head">
-        <div class="mbd-title">💰 Tổng hợp thanh toán theo ngày</div>
+        <div class="mbd-title" title="Kéo để di chuyển · Đúp chuột tiêu đề để về vị trí gốc">💰 Tổng hợp thanh toán theo ngày</div>
         <button class="mbd-btn" data-act="zoom-out" title="Chữ nhỏ hơn">A−</button>
         <button class="mbd-btn" data-act="zoom-in" title="Chữ to hơn">A+</button>
         <button class="mbd-btn" data-act="refresh" title="Quét lại">⟳</button>
@@ -327,7 +413,8 @@
           ${warnLine}
           📌 Cộng các giao dịch <b>cùng cột "Ngày"</b> trong bảng bên phải (dòng đang hiển thị).
           Đây là <b>tiền Meta trừ vào thẻ</b> (mỗi lần charge), <b>không phải</b> chi tiêu quảng cáo theo ngày.
-          Đổi bộ lọc / cuộn thêm → bảng tự cập nhật. <i>Chỉ đọc – không gửi dữ liệu đi đâu.</i>
+          Đổi bộ lọc / cuộn thêm → bảng tự cập nhật. <b>Kéo thả thanh tiêu đề</b> để di chuyển (đúp chuột tiêu đề → về vị trí gốc).
+          <i>Chỉ đọc – không gửi dữ liệu đi đâu.</i>
         </div>
       </div>`;
 

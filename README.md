@@ -148,6 +148,7 @@ Script riêng: `userscript/meta-ads-billing-daily-sum.user.js` — chạy trên 
 - Hiển thị bảng tóm tắt gọn bên phải màn hình: **Ngày | Số giao dịch | Tổng tiền**, cộng thêm dòng **TỔNG CỘNG**.
 - Gắn nhãn phụ: ngày nào dùng **nhiều thẻ** (`2868`, `3570`...), giao dịch **đang xử lý/lỗi** (nếu có).
 - **Tự cập nhật** khi bạn đổi bộ lọc ngày, cuộn thêm dòng, hoặc bấm nút `⟳`.
+- **Kéo thả thanh tiêu đề** để di chuyển bảng tới bất kỳ đâu trên màn hình (kéo được cả trên điện thoại) — **vị trí được ghi nhớ qua F5**; đúp chuột tiêu đề để trả về vị trí gốc.
 - Nút `A− / A+` chỉnh cỡ chữ, nút `—` thu gọn bảng (nhớ trạng thái qua lần mở lại).
 
 ### Kết quả kiểm chứng (trên bản chụp trang thật, kỳ `07–13/12/2026`)
